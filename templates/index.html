@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ExportCheck | Quality Compliance Checker</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="/"><span class="brand-mark">EQ</span> ExportCheck</a>
+  <span class="top-note">AI-ASSISTED PRELIMINARY ASSESSMENT</span>
+</header>
+<main>
+  <section class="hero">
+    <div>
+      <p class="eyebrow">SMARTER PRE-EXPORT PREPARATION</p>
+      <h1>Check before<br><span>you export.</span></h1>
+      <p class="hero-copy">Enter product information, upload a label image and run a simple preliminary checklist. Review possible gaps before seeking formal certification.</p>
+      <a href="#checker" class="primary-btn">Start assessment <span>→</span></a>
+    </div>
+    <div class="hero-visual" aria-hidden="true">
+      <div class="visual-ring"></div><div class="document">
+        <div class="doc-head"><span>PRODUCT</span><b>✓</b></div>
+        <div class="doc-line long"></div><div class="doc-line"></div><div class="doc-line short"></div>
+        <div class="doc-seal">✓</div><small>PRE-CHECK REPORT</small>
+      </div>
+      <div class="floating-chip">✓ Checklist ready</div>
+    </div>
+  </section>
+
+  <section class="stats">
+    <div><strong>01</strong><span>Product details</span></div>
+    <div><strong>02</strong><span>Image & label check</span></div>
+    <div><strong>03</strong><span>Assessment report</span></div>
+  </section>
+
+  <section class="checker-section" id="checker">
+    <div class="section-title">
+      <p class="eyebrow">PRELIMINARY COMPLIANCE CHECK</p>
+      <h2>Product assessment</h2>
+      <p>Complete the details below. Use sample information for demonstration.</p>
+    </div>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}{% for category, message in messages %}
+        <div class="flash {{ category }}">{{ message }}</div>
+      {% endfor %}{% endif %}
+    {% endwith %}
+
+    <form class="form-card" method="POST" enctype="multipart/form-data" id="assessmentForm">
+      <div class="form-heading"><span class="step">01</span><div><h3>Product information</h3><p>Tell us about the product you want to assess.</p></div></div>
+      <div class="form-grid">
+        <label>Product name <input name="product_name" required placeholder="e.g. Organic Basmati Rice"></label>
+        <label>Product category
+          <select name="category"><option value="">Select category</option><option>Food and Agriculture</option><option>Textiles</option><option>Handicrafts</option><option>Electronics</option><option>Other</option></select>
+        </label>
+        <label>Destination country <input name="destination" placeholder="e.g. United Arab Emirates"></label>
+        <label>Country of origin <input name="country_of_origin" placeholder="e.g. India"></label>
+        <label>Net weight / quantity <input name="net_weight" placeholder="e.g. 5 kg"></label>
+        <label>Batch / lot number <input name="batch_number" placeholder="e.g. BATCH-2026-01"></label>
+        <label class="full">Manufacturer name <input name="manufacturer" placeholder="e.g. Example Foods Pvt. Ltd."></label>
+      </div>
+
+      <div class="form-heading upload-heading"><span class="step">02</span><div><h3>Upload product or label image</h3><p>Upload a clear image of the packaging or product label (maximum 5 MB).</p></div></div>
+      <label class="upload-box" for="labelImage">
+        <span class="upload-icon">↑</span><strong>Choose an image to upload</strong><small>PNG, JPG, JPEG or WEBP</small>
+        <input id="labelImage" type="file" name="label_image" accept=".png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp">
+        <span id="fileName" class="file-name">No file selected</span>
+      </label>
+      <button class="primary-btn submit-btn" type="submit">Run preliminary check <span>→</span></button>
+      <p class="form-footnote">Your image is processed for this request and is not saved as a permanent upload by this demo.</p>
+    </form>
+  </section>
+
+  {% if result %}
+  <section class="result-section" id="results">
+    <div class="section-title">
+      <p class="eyebrow">ASSESSMENT COMPLETE</p><h2>Your preliminary results</h2>
+      <p>Review every item. A human reviewer must verify all findings.</p>
+    </div>
+    <div class="result-card">
+      <div class="result-top">
+        <div><small>CHECKLIST SCORE</small><div class="score">{{ result.score }}<sup>/100</sup></div></div>
+        <span class="status {{ result.status_class }}">{{ result.status }}</span>
+      </div>
+      <div class="meter"><span style="width: {{ result.score }}%"></span></div>
+      <div class="report-meta"><span>Report ID: <b>{{ result.report_id }}</b></span><span>{{ result.created }}</span></div>
+      <h3>Requirement checklist</h3>
+      <div class="checks">
+        {% for item in result.checks %}
+        <div class="check-row"><span class="check-icon {{ 'pass' if item.passed else 'fail' }}">{{ '✓' if item.passed else '!' }}</span><div><strong>{{ item.label }}</strong><small>{{ item.note }}</small></div><b class="{{ 'pass-text' if item.passed else 'fail-text' }}">{{ 'Present' if item.passed else 'Review' }}</b></div>
+        {% endfor %}
+      </div>
+      {% if result.ocr_warning %}<div class="notice">{{ result.ocr_warning }}</div>{% endif %}
+      {% if result.ocr_text %}<details class="ocr-details"><summary>View text extracted by OCR</summary><pre>{{ result.ocr_text }}</pre></details>{% endif %}
+      <form method="POST" action="{{ url_for('download_report') }}">
+        {% for key, value in result.product.items() %}<input type="hidden" name="{{ key }}" value="{{ value }}">{% endfor %}
+        <input type="hidden" name="score" value="{{ result.score }}"><input type="hidden" name="status" value="{{ result.status }}">
+        <input type="hidden" name="report_id" value="{{ result.report_id }}"><input type="hidden" name="created" value="{{ result.created }}">
+        <button class="download-btn" type="submit">↓ Download assessment PDF</button>
+      </form>
+    </div>
+    <p class="disclaimer"><b>Not an official certificate:</b> This score is based only on a small demonstration checklist and simple label keyword checks. It does not establish compliance with any export law or standard. Confirm current destination-specific requirements with qualified professionals and official authorities.</p>
+  </section>
+  {% endif %}
+</main>
+<footer><a class="brand" href="/"><span class="brand-mark">EQ</span> ExportCheck</a><span>Academic project prototype · AI-assisted preliminary checking</span></footer>
+<script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>
